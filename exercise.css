@@ -144,6 +144,30 @@ math-field.value-answer-input:focus-within {
 
 math-field.value-answer-input::part(menu-toggle) { display: none; }
 
+/* "Not defined" — a toggle that stands in for a typed number. Pressed, it
+   is the answer (the field is cleared and dimmed); typing unpresses it. */
+.not-defined-btn {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-tint-border);
+  background: var(--card-bg);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.not-defined-btn:hover { background: var(--accent-tint); }
+
+.not-defined-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.field-wrap.dimmed math-field { opacity: 0.4; }
+
 .value-solution {
   margin-top: 14px;
   font-size: 1.2rem;

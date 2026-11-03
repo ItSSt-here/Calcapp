@@ -5,7 +5,8 @@
 //       same shape — the segment builder, the number-line preview and the
 //       "did you mean all reals?" confirm dialog.
 //   "value" - function notation: the student types one number into a
-//       single math field, checked against `answer` (any equivalent form).
+//       single math field, checked against `answer` (any equivalent form),
+//       or presses "Not defined" — right exactly when `answer` is null.
 // Each kind has its own "Your answer" card; only the current one is shown.
 // The problem card, check/solution/next buttons and feedback line are
 // shared, so a page can mix kinds from one exercise to the next.
@@ -39,6 +40,10 @@ export function createExercisePage(pickExercise) {
   const valueQuestionEl = document.getElementById("valueQuestion");
   const valueInputEl = document.getElementById("valueInput");
   const valueSolutionEl = document.getElementById("valueSolution");
+  const valueFieldWrapEl = document.getElementById("valueFieldWrap");
+  const valueMenuBtn = document.getElementById("valueMenuBtn");
+  const valueMenuEl = document.getElementById("valueMenu");
+  const notDefinedBtn = document.getElementById("notDefinedBtn");
 
   // Declared up here, not with the other state below: the builder calls
   // setAnswerState() (which reads it) while it's being created.
@@ -94,7 +99,43 @@ export function createExercisePage(pickExercise) {
   document.getElementById("addPointBtn").addEventListener("click", () => builder.addPoint());
   document.getElementById("clearBtn").addEventListener("click", () => builder.clear());
 
-  valueInputEl.addEventListener("input", () => setAnswerState(null));
+  // "Not defined" is a toggle standing in for a typed number: pressing it
+  // clears and dims the field; typing anything unpresses it.
+  let notDefinedPressed = false;
+  function setNotDefined(pressed) {
+    notDefinedPressed = pressed;
+    notDefinedBtn.setAttribute("aria-pressed", String(pressed));
+    valueFieldWrapEl.classList.toggle("dimmed", pressed);
+    if (pressed) valueInputEl.value = "";
+  }
+  notDefinedBtn.addEventListener("click", () => {
+    setNotDefined(!notDefinedPressed);
+    setAnswerState(null);
+  });
+
+  valueInputEl.addEventListener("input", () => {
+    if (valueInputEl.value.trim() !== "") setNotDefined(false);
+    setAnswerState(null);
+  });
+
+  // The field's ▾ symbol menu (√, fraction, exponent) — same look as the
+  // interval builder's per-field menus. mousedown is cancelled so the
+  // field keeps focus; insert() needs it active.
+  valueFieldWrapEl.addEventListener("mousedown", (e) => {
+    if (e.target.closest("#valueMenuBtn, .field-menu-item")) e.preventDefault();
+  });
+  valueMenuBtn.addEventListener("click", () => valueMenuEl.classList.toggle("hidden"));
+  valueMenuEl.addEventListener("click", (e) => {
+    const item = e.target.closest(".field-menu-item");
+    if (!item) return;
+    valueInputEl.focus();
+    valueInputEl.insert(item.dataset.insert);
+    valueInputEl.dispatchEvent(new Event("input", { bubbles: true }));
+    valueMenuEl.classList.add("hidden");
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#valueFieldWrap")) valueMenuEl.classList.add("hidden");
+  });
   // Enter checks, as a single-field answer invites (MathLive would
   // otherwise just swallow it).
   valueInputEl.addEventListener("keydown", (e) => {
@@ -165,6 +206,8 @@ export function createExercisePage(pickExercise) {
     if (isValue) {
       katex.render(`${exercise.question} =`, valueQuestionEl, { throwOnError: false });
       valueInputEl.value = "";
+      setNotDefined(false);
+      valueMenuEl.classList.add("hidden");
       valueSolutionEl.classList.add("hidden");
       valueSolutionEl.textContent = "";
     } else {
@@ -217,19 +260,33 @@ export function createExercisePage(pickExercise) {
   }
 
   // Any equivalent form of the number counts (-1/4, -0.25, -\frac{2}{8}).
+  // A null `answer` means the point is outside the domain: only "Not
+  // defined" is right then, and it's wrong anywhere else.
   function checkValue() {
+    const expected = currentExercise.answer;
+    if (notDefinedPressed) {
+      feedbackEl.className = "feedback";
+      feedbackEl.textContent = "";
+      if (expected === null) {
+        setAnswerState("correct");
+        resolveExercise();
+      } else {
+        setAnswerState("incorrect");
+      }
+      return;
+    }
+
     const value = evaluateExpr(valueInputEl.value);
     if (value === null) {
       feedbackEl.className = "feedback info";
       feedbackEl.textContent = valueInputEl.value.trim() === ""
-        ? "Type your answer first."
+        ? "Type your answer first, or press Not defined."
         : "Couldn't read that as a number — enter a single number, like 7, -3 or 1/4.";
       return;
     }
     feedbackEl.className = "feedback";
     feedbackEl.textContent = "";
-    const expected = currentExercise.answer;
-    if (Math.abs(value - expected) <= 1e-9 * Math.max(1, Math.abs(expected))) {
+    if (expected !== null && Math.abs(value - expected) <= 1e-9 * Math.max(1, Math.abs(expected))) {
       setAnswerState("correct");
       resolveExercise();
     } else {
@@ -283,7 +340,9 @@ export function createExercisePage(pickExercise) {
 
     if (kindOf(currentExercise) === "value") {
       valueSolutionEl.classList.remove("hidden");
-      katex.render(`${currentExercise.question} = ${currentExercise.answerLatex}`, valueSolutionEl, { throwOnError: false });
+      const { question, answerLatex } = currentExercise;
+      const solution = answerLatex === null ? `${question} \\text{ is not defined}` : `${question} = ${answerLatex}`;
+      katex.render(solution, valueSolutionEl, { throwOnError: false });
       resolveExercise();
       return;
     }

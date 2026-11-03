@@ -60,9 +60,19 @@
       <div class="answer-badge"></div>
       <div class="answer-status-text"></div>
       <div class="label">Your answer</div>
+      <div class="answer-hint">Type a number, or press <b>Not defined</b> if the function has no value there. For √ or a fraction, use the <span class="field-menu-btn" aria-hidden="true">▾</span> button at the corner of the box.</div>
       <div class="value-row">
         <span id="valueQuestion" class="value-question"></span>
-        <math-field id="valueInput" class="value-answer-input" virtual-keyboard-mode="onfocus"></math-field>
+        <span class="field-wrap" id="valueFieldWrap">
+          <math-field id="valueInput" class="value-answer-input" virtual-keyboard-mode="onfocus"></math-field>
+          <button type="button" class="field-menu-btn" id="valueMenuBtn" title="Insert symbol">▾</button>
+          <div class="field-menu hidden" id="valueMenu">
+            <button type="button" class="field-menu-item" data-insert="\sqrt{#0}" title="Square root">√</button>
+            <button type="button" class="field-menu-item" data-insert="\frac{#0}{#1}" title="Fraction">a⁄b</button>
+            <button type="button" class="field-menu-item" data-insert="^{#0}" title="Exponent">x²</button>
+          </div>
+        </span>
+        <button type="button" id="notDefinedBtn" class="not-defined-btn" aria-pressed="false">Not defined</button>
       </div>
       <div id="valueSolution" class="value-solution hidden"></div>
     </div>
