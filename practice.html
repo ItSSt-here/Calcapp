@@ -65,6 +65,7 @@
         <span id="valueQuestion" class="value-question"></span>
         <span class="field-wrap" id="valueFieldWrap">
           <math-field id="valueInput" class="value-answer-input" virtual-keyboard-mode="onfocus"></math-field>
+          <span class="not-defined-mark" aria-hidden="true"><span class="not-defined-x">✗</span> not defined</span>
           <button type="button" class="field-menu-btn" id="valueMenuBtn" title="Insert symbol">▾</button>
           <div class="field-menu hidden" id="valueMenu">
             <button type="button" class="field-menu-item" data-insert="\sqrt{#0}" title="Square root">√</button>
@@ -72,7 +73,7 @@
             <button type="button" class="field-menu-item" data-insert="^{#0}" title="Exponent">x²</button>
           </div>
         </span>
-        <button type="button" id="notDefinedBtn" class="not-defined-btn" aria-pressed="false">Not defined</button>
+        <button type="button" id="notDefinedBtn" class="add-btn not-defined-btn" aria-pressed="false"><span class="not-defined-x">✗</span> Not defined</button>
       </div>
       <div id="valueSolution" class="value-solution hidden"></div>
     </div>

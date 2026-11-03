@@ -145,28 +145,55 @@ math-field.value-answer-input:focus-within {
 math-field.value-answer-input::part(menu-toggle) { display: none; }
 
 /* "Not defined" — a toggle that stands in for a typed number. Pressed, it
-   is the answer (the field is cleared and dimmed); typing unpresses it. */
-.not-defined-btn {
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 600;
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid var(--accent-tint-border);
-  background: var(--card-bg);
-  color: var(--accent);
-  cursor: pointer;
+   is the answer: the field is cleared and shows a red "✗ not defined" in
+   place of a number; typing anything removes it again. The button itself
+   is a plain secondary button (.add-btn) with the same red ✗, so it reads
+   as "put this mark in the field". The words next to the ✗ keep it from
+   being mistaken for the card's own ✗ "Incorrect" badge, and so does the
+   color: brown, not red — red is reserved for grading (a wrong answer),
+   and the amber --warn already means "showing the solution". */
+:root {
+  --not-defined: #8a5a2e;
+  --not-defined-bg: #f7efe6;
 }
 
-.not-defined-btn:hover { background: var(--accent-tint); }
+.not-defined-x {
+  color: var(--not-defined);
+  font-weight: 700;
+}
 
 .not-defined-btn[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: white;
+  background: var(--not-defined-bg);
+  border-color: var(--not-defined);
 }
 
-.field-wrap.dimmed math-field { opacity: 0.4; }
+.not-defined-mark {
+  display: none;
+  position: absolute;
+  left: 22px; /* clear of the field's blinking caret, which sits at its left edge */
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--not-defined);
+  pointer-events: none; /* clicks reach the field, so the student can just start typing */
+  white-space: nowrap;
+}
+
+.not-defined-mark .not-defined-x { font-size: 1.2rem; }
+
+.field-wrap.marked-undefined .not-defined-mark { display: block; }
+
+.field-wrap.marked-undefined math-field.value-answer-input {
+  border-color: var(--not-defined);
+  min-width: 170px;
+}
+
+/* The mark sits where MathLive's keyboard icon would — hide the icon
+   while it's shown. */
+.field-wrap.marked-undefined math-field.value-answer-input::part(virtual-keyboard-toggle) {
+  visibility: hidden;
+}
 
 .value-solution {
   margin-top: 14px;

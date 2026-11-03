@@ -205,7 +205,10 @@ export const NOTATION_EXERCISES = [
     generate: () => {
       const { f, v } = randLetters();
       const a = randNonzero(-6, 6);
-      const b = randNonzero(-6, 6);
+      // b = -a would make numerator and denominator identical — a fraction
+      // that's just 1 (except at its hole).
+      let b;
+      do { b = randNonzero(-6, 6); } while (b === -a);
       const prompt = `${f}(${v}) = \\frac{${polyLatex([1, a], v)}}{${polyLatex([1, -b], v)}}`;
       if (Math.random() < 0.2) return { prompt, ...undefinedAt(`${f}(${b})`) };
       let p;

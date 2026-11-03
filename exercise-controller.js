@@ -100,17 +100,23 @@ export function createExercisePage(pickExercise) {
   document.getElementById("clearBtn").addEventListener("click", () => builder.clear());
 
   // "Not defined" is a toggle standing in for a typed number: pressing it
-  // clears and dims the field; typing anything unpresses it.
+  // clears the field and shows a red "✗ not defined" in it; typing
+  // anything removes the mark again (see the input listener below).
   let notDefinedPressed = false;
   function setNotDefined(pressed) {
     notDefinedPressed = pressed;
     notDefinedBtn.setAttribute("aria-pressed", String(pressed));
-    valueFieldWrapEl.classList.toggle("dimmed", pressed);
+    valueFieldWrapEl.classList.toggle("marked-undefined", pressed);
     if (pressed) valueInputEl.value = "";
   }
   notDefinedBtn.addEventListener("click", () => {
     setNotDefined(!notDefinedPressed);
     setAnswerState(null);
+    // Hand the keyboard back to the field: with focus left on this button,
+    // the natural next Enter would "press" it again and undo the choice
+    // instead of checking it. From the field, Enter checks and typing
+    // replaces the mark with a number.
+    valueInputEl.focus();
   });
 
   // The field's content when it was last graded. An "input" event only
