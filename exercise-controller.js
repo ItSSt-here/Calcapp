@@ -113,7 +113,15 @@ export function createExercisePage(pickExercise) {
     setAnswerState(null);
   });
 
+  // The field's content when it was last graded. An "input" event only
+  // counts as an edit if the content really differs from it: MathLive
+  // fires input events late (just after an Enter-check, for the keys typed
+  // before it) and reports Enter itself as a line-break "edit" — neither
+  // may wipe the grade that was just shown.
+  let gradedValue = null;
   valueInputEl.addEventListener("input", () => {
+    if (valueInputEl.value === gradedValue) return;
+    gradedValue = null;
     if (valueInputEl.value.trim() !== "") setNotDefined(false);
     setAnswerState(null);
   });
@@ -136,14 +144,23 @@ export function createExercisePage(pickExercise) {
   document.addEventListener("click", (e) => {
     if (!e.target.closest("#valueFieldWrap")) valueMenuEl.classList.add("hidden");
   });
-  // Enter checks, as a single-field answer invites (MathLive would
-  // otherwise just swallow it).
+  // Enter checks, as a single-field answer invites; once the exercise is
+  // resolved, Enter again moves on to the next one (and keeps the cursor in
+  // the field), so answering is type -> Enter -> Enter -> type. Listened
+  // for in the capture phase and stopped there: MathLive handles Enter
+  // inside its own shadow DOM and stops it before a normal listener on the
+  // field would ever see it.
   valueInputEl.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !checkBtn.disabled) {
-      e.preventDefault();
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!checkBtn.disabled) {
       checkBtn.click();
+    } else if (!nextBtn.classList.contains("hidden")) {
+      next();
+      if (kindOf(currentExercise) === "value") valueInputEl.focus();
     }
-  });
+  }, true);
 
   let pendingRealsGuess = null; // synthetic segments awaiting confirmation via the ℝ-suggestion dialog
   let outgoingProblemClone = null;
@@ -206,6 +223,7 @@ export function createExercisePage(pickExercise) {
     if (isValue) {
       katex.render(`${exercise.question} =`, valueQuestionEl, { throwOnError: false });
       valueInputEl.value = "";
+      gradedValue = null;
       setNotDefined(false);
       valueMenuEl.classList.add("hidden");
       valueSolutionEl.classList.add("hidden");
@@ -264,6 +282,7 @@ export function createExercisePage(pickExercise) {
   // defined" is right then, and it's wrong anywhere else.
   function checkValue() {
     const expected = currentExercise.answer;
+    gradedValue = valueInputEl.value;
     if (notDefinedPressed) {
       feedbackEl.className = "feedback";
       feedbackEl.textContent = "";
